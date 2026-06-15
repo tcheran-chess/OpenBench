@@ -43,7 +43,8 @@ from OpenBench.config import OPENBENCH_CONFIG
 from OpenBench.presets import PRESET_TYPES, verify_engine_presets
 from OpenBench.models import *
 from OpenBench.stats import TrinomialSPRT, PentanomialSPRT
-from OpenBench.templatetags.mytags import longStatBlock
+
+import OpenBench.sse
 
 import OpenBench.views
 import OpenBench.model_utils
@@ -648,6 +649,15 @@ def update_test(request, machine):
         Machine.objects.filter(id=machine_id).update(
             updated=timezone.now()
         )
+
+    long_block = OpenBench.templatetags.mytags.longStatBlockHTML(test) if test.test_mode != 'SPSA' else OpenBench.templatetags.mytags.shortStatBlockHTML(test)
+    OpenBench.sse.broadcast({
+        'test_id'          : test.id,
+        'short_stat_block' : OpenBench.templatetags.mytags.shortStatBlock(test),
+        'long_stat_block'  : long_block,
+        'colour'           : OpenBench.templatetags.mytags.testResultColour(test),
+        'finished'         : test.finished,
+    })
 
     discord_webhook_url = os.environ["OPENBENCH_DISCORD_WEBHOOK_URL"]
 

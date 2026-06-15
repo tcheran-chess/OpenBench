@@ -167,11 +167,11 @@
 
         <!-- Elo, (SPRT/LRR if SPRT, otherwise CONF), Games -->
         {% if type == "TEST" %}
-            <pre class="long-statblock" id="long-statblock">{{workload|longStatBlockHTML}}</pre>
+            <pre class="long-statblock" id="long-statblock" data-test-id="{{workload.id}}" data-statblock="long">{{workload|longStatBlockHTML}}</pre>
         {% elif type == "TUNE" %}
-            <pre class="long-statblock" id="long-statblock">{{workload|shortStatBlockHTML}}</pre>
+            <pre class="long-statblock" id="long-statblock" data-test-id="{{workload.id}}" data-statblock="long">{{workload|shortStatBlockHTML}}</pre>
         {% elif type == "DATAGEN" %}
-            <pre class="long-statblock" id="long-statblock">{{workload|longStatBlockHTML}}</pre>
+            <pre class="long-statblock" id="long-statblock" data-test-id="{{workload.id}}" data-statblock="long">{{workload|longStatBlockHTML}}</pre>
         {% endif %}
 
         <!-- Forum to modify the Priority, Throughput, or (Tests only) Workload Size -->
