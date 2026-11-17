@@ -1,8 +1,4 @@
 {% load mytags %}
-<td class="test-owner">
-    <div class="owner-author"><a href="/user/{{test.author}}">{{test.author|capfirst|slice:":6"}}</a></div>
-    <div class="owner-engine">{{test.dev_engine}}</div>
-</td>
 <td class="test-name">
     <div class="name-line">
         <a href="{{test|workload_url}}">{{test|prettyDevName}}</a>
