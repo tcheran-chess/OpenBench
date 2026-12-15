@@ -62,7 +62,7 @@ from client import try_forever
 
 ## Basic configuration of the Client. These timeouts can be changed at will
 
-CLIENT_VERSION   = 56 # Client version to send to the Server
+CLIENT_VERSION   = 57 # Client version to send to the Server
 TIMEOUT_HTTP     = 30 # Timeout in seconds for HTTP requests
 TIMEOUT_ERROR    = 60 # Timeout in seconds when any errors are thrown
 TIMEOUT_WORKLOAD = 60 # Timeout in seconds between workload requests
@@ -456,7 +456,7 @@ class MatchRunner:
 
         return '-concurrency %d -rounds %d -games %d' % (
             config.workload['distribution']['concurrency-per'],
-            config.workload['distribution']['rounds-per-runner'],
+            config.workload['distribution']['rounds-per-runner'] // games_per_round,
             games_per_round,
         )
 
@@ -1147,12 +1147,12 @@ def complete_workload(config):
     # Server knows how many copies of the match runner we should run
     runner_cnt      = config.workload['distribution']['runner-count']
     concurrency_per = config.workload['distribution']['concurrency-per']
-    rounds_per      = config.workload['distribution']['rounds-per-runner']
+    games_per       = config.workload['distribution']['rounds-per-runner']
 
     print () # Record this information
     print ('%d match runner copies' % (runner_cnt))
     print ('%d concurrent games per copy' % (concurrency_per))
-    print ('%d total rounds per match runner copy\n' % (rounds_per))
+    print ('%d total games per match runner copy\n' % (games_per))
 
     # Launch and manage all of the match runner workers
     with ThreadPoolExecutor(max_workers=runner_cnt) as executor:
