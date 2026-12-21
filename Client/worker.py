@@ -121,6 +121,7 @@ class Configuration:
         self.focus       = args.focus    if args.focus    else []
         self.only        = args.only     if args.only     else []
         self.cli_options = args.cli_options
+        self.purgepgns   = args.purgepgns
 
     def check_requirements(self):
 
@@ -1203,7 +1204,24 @@ def complete_workload(config):
         # Upload the PGN if requested
         if config.workload['test']['upload_pgns'] != 'FALSE':
             compact = config.workload['test']['upload_pgns'] == 'COMPACT'
-            ServerReporter.report_pgn(config, pgn_util.compress_pgn_files(pgn_files, scale_factor, compact))
+            response = ServerReporter.report_pgn(config, pgn_util.compress_pgn_files(pgn_files, scale_factor, compact))
+
+            if config.purgepgns:
+                # The server returns an empty JSON object after saving the upload.
+                try:
+                    confirmed = response.status_code == 200 and response.json() == {}
+                except ValueError:
+                    confirmed = False
+
+                if not confirmed:
+                    print('[Warning] PGN upload unconfirmed, keeping local files')
+                    return
+
+                for path in pgn_files:
+                    try:
+                        os.remove(path)
+                    except OSError as error:
+                        print('[Warning] Could not delete %s: %s' % (path, error))
 
 def safe_download_network_weights(config, branch):
 
@@ -1397,6 +1415,8 @@ def parse_arguments(client_args):
     p.add_argument(      '--noisy'   , help='Reject time-based workloads' , action='store_true')
     p.add_argument(      '--focus'   , help='Prefer certain engine(s)'    , nargs='+'          )
     p.add_argument(      '--only'    , help='Only help certain engine(s)' , nargs='+'          )
+    p.add_argument('--purgepgns', action='store_true',
+                   help='Delete local PGNs immediately after a confirmed upload')
 
     # Ignore unknown arguments ( from client )
     worker_args, unknown    = p.parse_known_args()
