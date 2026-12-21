@@ -595,9 +595,18 @@ def network_form(request):
     if not Profile.objects.get(user=request.user).approver:
         return django.http.HttpResponseRedirect('/index/')
 
-    # Get requests should not be reaching this point
-    if request.method == 'GET':
-        return render(request, 'uploadnet.html', {})
+    if request.method == 'POST':
+        if 'netfile' not in request.FILES:
+            return redirect(request, '/newNetwork/', error='Select a weights file to upload')
+
+        name = request.FILES['netfile'].name
+        max_length = Network._meta.get_field('name').max_length
+        if len(name) > max_length:
+            return redirect(request, '/newNetwork/', error='Filename must be at most %d characters' % max_length)
+
+        return OpenBench.utils.network_upload(request, request.POST.get('engine'), name)
+
+    return render(request, 'uploadnet.html', {})
 
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 #                          CONFIGURATION MANAGEMENT                           #

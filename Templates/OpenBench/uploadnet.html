@@ -1,45 +1,14 @@
 {% extends "OpenBench/base.html" %}
 
-{% block scripts %}
-
-    <script>
-
-        document.addEventListener(
-            'DOMContentLoaded', function () {
-
-                var form = document.getElementById("network-form");
-                form.addEventListener("submit", function(event) {
-
-                    event.preventDefault(); // Stop event from hitting the wrong URL
-
-                    // Adjust the Form endpoint based on Network Name and Engine
-                    var network_name = encodeURIComponent(document.getElementById("network-name").value);
-                    var engine_name  = encodeURIComponent(document.getElementById("network-engine").value);
-
-                    // OpenBench Endpoint: networks/engine/upload/name/
-                    form.action = '/networks/' + engine_name + '/upload/' + network_name + '/'
-                    form.submit()
-                });
-            }, false
-        );
-
-    </script>
-
-{% endblock %}
-
 {% block content %}
 
-    <form method="post" enctype="multipart/form-data" id="network-form">
+    <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <div class="form">
              <div class="col">
                 <div class="row">
-                    <label for="network-name">Name</label>
-                    <input id="network-name" name="name">
-                </div>
-                <div class="row">
                     <label for="netfile">Weights</label>
-                    <input id="netfile" name="netfile" type="file">
+                    <input id="netfile" name="netfile" type="file" required>
                 </div>
                 <div class="row">
                     <label for="network-engine">Engine</label>
@@ -56,6 +25,6 @@
                 <input type="submit" class="anchorbutton btn-blue w-100" value="Upload">
             </div>
         </div>
-    <form>
+    </form>
 
 {% endblock %}
