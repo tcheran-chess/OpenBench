@@ -25,6 +25,7 @@
 # requested. This will return the user to the index, or a login page, with some
 # indication as to success, or a reason for failure.
 
+import OpenBench.datagen
 import OpenBench.views
 
 from OpenBench.models import *
@@ -71,7 +72,9 @@ def approve_workload(request, profile, workload):
     return 'Workload was Approved!'
 
 def restart_workload(request, profile, workload):
-    workload.finished = False;
+    workload.finished = False
+    if workload.test_mode == 'DATAGEN':
+        OpenBench.datagen.clear_samples(workload)
     return 'Workload was Restarted!'
 
 def stop_workload(request, profile, workload):

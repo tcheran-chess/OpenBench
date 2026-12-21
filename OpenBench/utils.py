@@ -44,6 +44,7 @@ from OpenBench.presets import PRESET_TYPES, verify_engine_presets
 from OpenBench.models import *
 from OpenBench.stats import TrinomialSPRT, PentanomialSPRT
 
+import OpenBench.datagen
 import OpenBench.sse
 import OpenBench.llr_history
 
@@ -658,11 +659,18 @@ def update_test(request, machine):
             updated=timezone.now()
         )
 
+    if test.test_mode == 'DATAGEN':
+        if test.finished:
+            OpenBench.datagen.clear_samples(test)
+        elif games:
+            OpenBench.datagen.record_sample(test)
+
     long_block = OpenBench.templatetags.mytags.longStatBlockHTML(test) if test.test_mode != 'SPSA' else OpenBench.templatetags.mytags.shortStatBlockHTML(test)
     OpenBench.sse.broadcast({
         'test_id'          : test.id,
         'short_stat_block' : OpenBench.templatetags.mytags.shortStatBlock(test),
         'long_stat_block'  : long_block,
+        'datagen_estimate' : OpenBench.templatetags.mytags.datagenEstimateHTML(test),
         'colour'           : OpenBench.templatetags.mytags.testResultColour(test),
         'finished'         : test.finished,
     })

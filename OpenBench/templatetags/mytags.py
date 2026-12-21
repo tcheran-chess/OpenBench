@@ -23,11 +23,13 @@ import html
 import re
 
 import OpenBench.config
+import OpenBench.datagen
 import OpenBench.models
 import OpenBench.spsa_utils
 import OpenBench.stats
 import OpenBench.utils
 
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
 def oneDigitPrecision(value):
@@ -97,6 +99,16 @@ def shortStatBlock(test):
 
     return '\n'.join(statlines)
 
+def datagenEstimateHTML(test):
+    if test.test_mode != 'DATAGEN' or test.finished or test.deleted or test.games >= test.max_games:
+        return ''
+    estimate = OpenBench.datagen.estimate(test)
+    if not estimate:
+        return mark_safe('<br>ETA pending · waiting for game results')
+    text, expires = estimate
+    return format_html('<span data-estimate-expires="{}"><br>{}</span>', expires, text)
+
+
 def longStatBlock(test):
 
     assert test.test_mode != 'SPSA'
@@ -116,6 +128,12 @@ def longStatBlock(test):
     if test.test_mode == 'SPRT':
         lines.append('LLR   | %0.2f (%0.2f, %0.2f) [%0.2f, %0.2f]' % (
             test.currentllr, test.lowerllr, test.upperllr, test.elolower, test.eloupper))
+
+    if test.test_mode == 'DATAGEN':
+        lines.append('Done  | %d/%d games' % (test.games, test.max_games))
+        estimate = OpenBench.datagen.estimate(test)
+        if estimate:
+            lines.append(estimate[0])
 
     lines.append('Games | N: %d W: %d L: %d D: %d' % test.as_nwld())
 
@@ -170,6 +188,10 @@ def longStatBlockHTML(test):
             _sb('sb-value', '%0.2f' % (test.currentllr))
           + _sb('sb-dim'  , ' (%0.2f, %0.2f)' % (test.lowerllr, test.upperllr))
           + _sb('sb-dim'  , ' [%0.2f, %0.2f]' % (test.elolower, test.eloupper))))
+
+    if test.test_mode == 'DATAGEN':
+        lines.append(_sb_row('Done', _sb('sb-value', '%d/%d' % (test.games, test.max_games))
+            + _sb('sb-unit', ' games')) + str(datagenEstimateHTML(test)))
 
     games, wins, losses, draws = test.as_nwld()
     lines.append(_sb_row('Games', _sb_pairs('', [('N', games), ('W', wins), ('L', losses), ('D', draws)])))
@@ -299,6 +321,7 @@ register = django.template.Library()
 register.filter('oneDigitPrecision', oneDigitPrecision)
 register.filter('twoDigitPrecision', twoDigitPrecision)
 register.filter('gitDiffLink', gitDiffLink)
+register.filter('datagenEstimateHTML', datagenEstimateHTML)
 register.filter('shortStatBlock', shortStatBlock)
 register.filter('longStatBlock', longStatBlock)
 register.filter('shortStatBlockHTML', shortStatBlockHTML)
