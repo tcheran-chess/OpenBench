@@ -18,6 +18,7 @@ for f in /home/worker/credentials/credentials.*; do
 done
 
 python3 -u /home/worker/OpenBench/Client/client.py \
+    --purgepgns \
     -T "${OPENBENCH_THREADS}" \
     -N 1 \
     -I "${OPENBENCH_IDENTITY}"
