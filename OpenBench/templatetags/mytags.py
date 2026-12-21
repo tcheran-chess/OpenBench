@@ -65,10 +65,21 @@ def gitDiffLink(test):
     return OpenBench.utils.path_join(repo, 'compare',
         '{0}..{1}'.format(test.base.sha[:8], test.dev.sha[:8]))
 
+def _game_counts(test, counts):
+    spec = ',' if test.test_mode == 'DATAGEN' else ''
+    return tuple(format(count, spec) for count in counts)
+
+def _datagen_progress(test):
+    counts = f'{test.games:,}/{test.max_games:,}'
+    if test.max_games <= 0:
+        return counts, ''
+    tenths = min(1000, test.games * 1000 // test.max_games)
+    return counts, f' ({tenths / 10:.1f}%)'
+
 def shortStatBlock(test):
 
-    tri_line   = 'Games: %d W: %d L: %d D: %d' % test.as_nwld()
-    penta_line = 'Ptnml(0-2): %d, %d, %d, %d, %d' % test.as_penta()
+    tri_line   = 'Games: %s W: %s L: %s D: %s' % _game_counts(test, test.as_nwld())
+    penta_line = 'Ptnml(0-2): %s, %s, %s, %s, %s' % _game_counts(test, test.as_penta())
 
     if test.test_mode == 'SPSA':
         spsa_run = test.spsa_run # Avoid extra database accesses
@@ -92,9 +103,9 @@ def shortStatBlock(test):
         statlines = [elo_line, tri_line, penta_line] if test.use_penta else [elo_line, tri_line]
 
     elif test.test_mode == 'DATAGEN':
-        status_line = 'Generated %d/%d Games' % (test.games, test.max_games)
+        status_line = 'Generated %s Games%s' % _datagen_progress(test)
         lower, elo, upper = OpenBench.stats.Elo(test.results())
-        elo_line = 'Elo: %0.2f +- %0.2f (95%%) [N=%d]' % (elo, max(upper - elo, elo - lower), test.max_games)
+        elo_line = 'Elo: %0.2f +- %0.2f (95%%) [N=%s]' % (elo, max(upper - elo, elo - lower), f'{test.max_games:,}')
         statlines = [status_line, elo_line, penta_line] if test.use_penta else [status_line, elo_line, tri_line]
 
     return '\n'.join(statlines)
@@ -130,15 +141,15 @@ def longStatBlock(test):
             test.currentllr, test.lowerllr, test.upperllr, test.elolower, test.eloupper))
 
     if test.test_mode == 'DATAGEN':
-        lines.append('Done  | %d/%d games' % (test.games, test.max_games))
+        lines.append('Done  | %s games%s' % _datagen_progress(test))
         estimate = OpenBench.datagen.estimate(test)
         if estimate:
             lines.append(estimate[0])
 
-    lines.append('Games | N: %d W: %d L: %d D: %d' % test.as_nwld())
+    lines.append('Games | N: %s W: %s L: %s D: %s' % _game_counts(test, test.as_nwld()))
 
     if test.use_penta:
-        lines.append('Penta | [%d, %d, %d, %d, %d]' % test.as_penta())
+        lines.append('Penta | [%s, %s, %s, %s, %s]' % _game_counts(test, test.as_penta()))
 
     return '\n'.join(lines)
 
@@ -156,7 +167,7 @@ def _sb_row(label, body):
 def _sb_pairs(prefix, pairs):
     # "N: 100 W: 30 ..." -- unit-toned names followed by value-toned figures
     return ''.join(_sb('sb-unit', '%s%s: ' % (' ' if i or prefix else '', name))
-                 + _sb('sb-value', '%d' % (value)) for i, (name, value) in enumerate(pairs))
+                 + _sb('sb-value', value) for i, (name, value) in enumerate(pairs))
 
 def longStatBlockHTML(test):
 
@@ -190,17 +201,18 @@ def longStatBlockHTML(test):
           + _sb('sb-dim'  , ' [%0.2f, %0.2f]' % (test.elolower, test.eloupper))))
 
     if test.test_mode == 'DATAGEN':
-        lines.append(_sb_row('Done', _sb('sb-value', '%d/%d' % (test.games, test.max_games))
-            + _sb('sb-unit', ' games')) + str(datagenEstimateHTML(test)))
+        counts, percent = _datagen_progress(test)
+        lines.append(_sb_row('Done', _sb('sb-value', counts)
+            + _sb('sb-unit', ' games') + _sb('sb-value', percent)) + str(datagenEstimateHTML(test)))
 
-    games, wins, losses, draws = test.as_nwld()
+    games, wins, losses, draws = _game_counts(test, test.as_nwld())
     lines.append(_sb_row('Games', _sb_pairs('', [('N', games), ('W', wins), ('L', losses), ('D', draws)])))
 
     if test.use_penta:
         penta = _sb('sb-dim', '[')
-        for i, value in enumerate(test.as_penta()):
+        for i, value in enumerate(_game_counts(test, test.as_penta())):
             if i: penta += _sb('sb-dim', ', ')
-            penta += _sb('sb-value', '%d' % (value))
+            penta += _sb('sb-value', value)
         lines.append(_sb_row('Penta', penta + _sb('sb-dim', ']')))
 
     return mark_safe('\n'.join(lines))
